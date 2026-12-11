@@ -149,7 +149,7 @@ tr.detail-row>td{padding:0;background:rgba(13,24,48,.55);border-bottom:1px solid
 .mini .hint{font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:8px}
 /* фиксированная раскладка: длинные запросы обрезаются многоточием, таблица не вылезает из карточки */
 .mini table{width:100%;table-layout:fixed;border-collapse:collapse}
-.mini th.i{width:92px}.mini th.c{width:60px}.mini th.ps{width:108px}
+.mini th.i{width:92px}.mini th.c{width:60px}.mini th.ps{width:72px}
 .mini.with-page th.pg{width:150px}
 .mini th{font:600 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
 .mini td{padding:6px 6px;border-bottom:1px solid rgba(43,63,103,.45);font-size:12.5px;vertical-align:top}
@@ -158,10 +158,11 @@ tr.detail-row>td{padding:0;background:rgba(13,24,48,.55);border-bottom:1px solid
 .mini td.p{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:11.5px;color:var(--link)}
 .mini th.r,.mini td.r{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
 .mini td.r{color:var(--title)}
-.pos{display:inline-flex;align-items:center;gap:8px}
-.pos i{display:inline-block;position:relative;width:54px;height:4px;border-radius:2px;font-style:normal;
+/* позиция: число, под ним шкала 1 (зелёный) → 30 (красный) с белой засечкой */
+.pv{line-height:1.2}
+.posbar{display:block;position:relative;width:54px;height:4px;margin:5px 0 0 auto;border-radius:2px;font-style:normal;
   background:linear-gradient(90deg,var(--green),var(--amber) 55%,var(--red))}
-.pos i::after{content:'';position:absolute;top:-2.5px;left:var(--x);width:2px;height:9px;background:#fff;box-shadow:0 0 6px #fff;border-radius:1px}
+.posbar::after{content:'';position:absolute;top:-2.5px;left:var(--x);width:2px;height:9px;background:#fff;box-shadow:0 0 6px #fff;border-radius:1px}
 
 /* ---------- вход ---------- */
 .btn[type=submit]{cursor:pointer}
