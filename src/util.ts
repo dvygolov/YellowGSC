@@ -1,0 +1,59 @@
+export const esc = (s: unknown): string =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+
+const NF = new Intl.NumberFormat('ru-RU');
+export const fmtInt = (n: number): string => NF.format(Math.round(n));
+export const fmtDec = (x: number, d = 1): string => x.toFixed(d).replace('.', ',');
+
+export interface Delta {
+  pct: number | null;
+  text: string;
+  /** good = выросло то, что должно расти (клики, показы, CTR); позиция инвертируется при рендере */
+  dir: 'up' | 'down' | 'flat' | 'new';
+}
+
+export function delta(cur: number, prev: number): Delta {
+  if (prev === 0 && cur === 0) return { pct: null, text: '—', dir: 'flat' };
+  if (prev === 0) return { pct: null, text: 'new', dir: 'new' };
+  const pct = ((cur - prev) / prev) * 100;
+  const rounded = Math.round(pct * 10) / 10;
+  if (rounded === 0) return { pct: 0, text: '0%', dir: 'flat' };
+  return { pct: rounded, text: `${rounded > 0 ? '+' : '−'}${Math.abs(rounded).toLocaleString('ru-RU')}%`, dir: rounded > 0 ? 'up' : 'down' };
+}
+
+export const isoAdd = (iso: string, days: number): string => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+
+export const DD_MM = (iso: string): string => iso.slice(8, 10) + '.' + iso.slice(5, 7);
+
+/** Дата в тихоокеанском времени — так считает дни Search Console. */
+export const ptDate = (now = new Date()): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+
+export const pathOf = (url: string): string => {
+  try {
+    const u = new URL(url);
+    return u.pathname === '/' ? '/' : u.pathname.replace(/\/$/, '') + (u.search ? u.search : '');
+  } catch {
+    return url;
+  }
+};
+
+export async function pool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const k = next++;
+        out[k] = await fn(items[k]);
+      }
+    })
+  );
+  return out;
+}
+
+export const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e)).slice(0, 300);

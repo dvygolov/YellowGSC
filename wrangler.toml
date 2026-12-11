@@ -1,0 +1,25 @@
+name = "gsc-panel"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gsc-panel"
+database_id = "REPLACE_AFTER_CREATE"
+
+# каждые 6 часов: GSC публикует «final» данные раз в сутки, Bing тоже
+[triggers]
+crons = ["0 */6 * * *"]
+
+[[routes]]
+pattern = "gsc.mirvo.cc"
+custom_domain = true
+
+# Секреты (не в этом файле):
+#   wrangler secret put GSC_SA_JSON     — JSON-ключ service account с доступом к Search Console
+#   wrangler secret put BING_API_KEY    — ключ Bing Webmaster API
