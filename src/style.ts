@@ -147,7 +147,10 @@ tr.detail-row>td{padding:0;background:rgba(13,24,48,.55);border-bottom:1px solid
 .mini h3{margin:0 0 4px;font:700 13px/1.2 var(--font);color:var(--title)}
 .mini h3 small{font:500 11px var(--mono);color:var(--muted);margin-left:8px;text-transform:none;letter-spacing:0}
 .mini .hint{font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:8px}
-.mini table{width:100%;border-collapse:collapse}
+/* фиксированная раскладка: длинные запросы обрезаются многоточием, таблица не вылезает из карточки */
+.mini table{width:100%;table-layout:fixed;border-collapse:collapse}
+.mini th.i{width:92px}.mini th.c{width:60px}.mini th.ps{width:108px}
+.mini.with-page th.pg{width:150px}
 .mini th{font:600 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
 .mini td{padding:6px 6px;border-bottom:1px solid rgba(43,63,103,.45);font-size:12.5px;vertical-align:top}
 .mini tr:last-child td{border-bottom:0}

@@ -187,12 +187,12 @@ Run <code>npx wrangler secret put AUTH_SECRET</code> — the value you enter bec
 const qTable = (title: string, hint: string, rows: QueryAgg[], withPage: boolean): string => {
   const body = rows
     .map(
-      (q) => `<tr><td class="q"><a href="https://www.google.com/search?q=${encodeURIComponent(q.query)}" target="_blank" rel="noopener" title="Open in Google">${esc(q.query)}</a></td>${
-        withPage ? `<td class="p" title="${esc(q.page ?? '')}">${esc(q.page ? pathOf(q.page) : '')}</td>` : ''
+      (q) => `<tr><td class="q" title="${esc(q.query)}"><a href="https://www.google.com/search?q=${encodeURIComponent(q.query)}" target="_blank" rel="noopener">${esc(q.query)}</a></td>${
+        withPage ? `<td class="p pg" title="${esc(q.page ?? '')}">${esc(q.page ? pathOf(q.page) : '')}</td>` : ''
       }<td class="r">${fmtInt(q.impressions)}</td><td class="r">${fmtInt(q.clicks)}</td><td class="r"><span class="pos">${fmtDec(q.position)}<i style="--x:${Math.round(Math.min(1, Math.max(0, (q.position - 1) / 29)) * 52)}px"></i></span></td></tr>`
     )
     .join('');
-  return `<div class="mini"><h3>${title}</h3><div class="hint">${hint}</div><table><thead><tr><th>Query</th>${withPage ? '<th>Page</th>' : ''}<th class="r">Impressions</th><th class="r">Clicks</th><th class="r">Pos.</th></tr></thead><tbody>${
+  return `<div class="mini${withPage ? ' with-page' : ''}"><h3>${title}</h3><div class="hint">${hint}</div><table><thead><tr><th class="q">Query</th>${withPage ? '<th class="pg">Page</th>' : ''}<th class="r i">Impressions</th><th class="r c">Clicks</th><th class="r ps">Pos.</th></tr></thead><tbody>${
     body || `<tr><td colspan="${withPage ? 5 : 4}" style="color:var(--muted)">empty</td></tr>`
   }</tbody></table></div>`;
 };
