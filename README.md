@@ -2,6 +2,8 @@
 
 Одна страница со всеми сайтами портфеля: **Google Search Console + Bing Webmaster**. Клики, показы, CTR и позиция за 7 / 28 / 90 дней, дельты к предыдущему периоду той же длины, спарклайны. Клик по строке — график, striking distance (позиции 4–20) и топ запросов.
 
+Интерфейс панели — на английском. Логотип — маска YellowTDS с золотым моноклем на правом глазу (собственная иконка, `public/logo.png`).
+
 Бесплатный Cloudflare: **Worker + D1 + Cron + собственный вход**. Без сервера, без фреймворка, без OAuth: GSC читается service account'ами (RS256-JWT на Web Crypto), Bing — API-ключами.
 
 **[English version → README.en.md](README.en.md)**

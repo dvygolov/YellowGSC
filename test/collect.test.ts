@@ -127,7 +127,7 @@ describe('роуты воркера', () => {
     expect(html).toContain('Striking distance');
     expect(html).toContain('rolletto bonus');
     expect(html).toContain('/bonus');
-    expect(html).toContain('клики и показы в день');
+    expect(html).toContain('clicks and impressions per day');
 
     vi.stubGlobal('fetch', gscMock({ 'sc-domain:a.co.uk': { days: 30, impressions: 40, queries: [['<script>alert(1)</script>', 'https://a.co.uk/?a=1&b=2', 1, 5, 2]] } }));
     const xss = await (await get('/site/a.co.uk', env)).text();
@@ -138,7 +138,7 @@ describe('роуты воркера', () => {
   it('GET /site/<host> — сайта нет в GSC / ошибка API / чужой хост', async () => {
     const { env } = await seededEnv();
     const none = await (await get('/site/broken.com', env)).text();
-    expect(none).toContain('нет в Search Console');
+    expect(none).toContain('is not in Search Console');
     expect(none).toContain('broken.com');
     vi.stubGlobal('fetch', async () => new Response('nope', { status: 500 }));
     const err = await (await get('/site/a.co.uk', env)).text();
@@ -168,7 +168,7 @@ describe('роуты воркера', () => {
   it('пустая D1 — подсказка нажать Refresh, не 500', async () => {
     const res = await get('/', withAuth({ DB: new FakeD1().asD1() }));
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain('Нажмите Refresh');
+    expect(await res.text()).toContain('Hit Refresh');
   });
 });
 

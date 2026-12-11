@@ -8,9 +8,9 @@ export const html = (body: string, status = 200, headers: Record<string, string>
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', ...headers },
   });
 
-const NF = new Intl.NumberFormat('ru-RU');
+const NF = new Intl.NumberFormat('en-US');
 export const fmtInt = (n: number): string => NF.format(Math.round(n));
-export const fmtDec = (x: number, d = 1): string => x.toFixed(d).replace('.', ',');
+export const fmtDec = (x: number, d = 1): string => x.toFixed(d);
 
 export interface Delta {
   pct: number | null;
@@ -25,7 +25,7 @@ export function delta(cur: number, prev: number): Delta {
   const pct = ((cur - prev) / prev) * 100;
   const rounded = Math.round(pct * 10) / 10;
   if (rounded === 0) return { pct: 0, text: '0%', dir: 'flat' };
-  return { pct: rounded, text: `${rounded > 0 ? '+' : '−'}${Math.abs(rounded).toLocaleString('ru-RU')}%`, dir: rounded > 0 ? 'up' : 'down' };
+  return { pct: rounded, text: `${rounded > 0 ? '+' : '−'}${Math.abs(rounded).toLocaleString('en-US')}%`, dir: rounded > 0 ? 'up' : 'down' };
 }
 
 export const isoAdd = (iso: string, days: number): string => {
@@ -34,7 +34,9 @@ export const isoAdd = (iso: string, days: number): string => {
   return d.toISOString().slice(0, 10);
 };
 
-export const DD_MM = (iso: string): string => iso.slice(8, 10) + '.' + iso.slice(5, 7);
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** `2026-12-09` → `Dec 9` */
+export const fmtDay = (iso: string): string => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}` : iso);
 
 /** Дата в тихоокеанском времени — так считает дни Search Console. */
 export const ptDate = (now = new Date()): string =>

@@ -39,7 +39,7 @@ describe('вход в панель', () => {
     const res = await login(withAuth({ DB: new FakeD1().asD1() }), 'wrong');
     expect(res.status).toBe(401);
     expect(res.headers.get('Set-Cookie')).toBeNull();
-    expect(await res.text()).toContain('Неверный ключ');
+    expect(await res.text()).toContain('Wrong key');
   });
 
   it('верный ключ — cookie на 30 дней и возврат на next', async () => {
@@ -62,7 +62,7 @@ describe('вход в панель', () => {
     const cookie = await session();
     const home = await call(env, '/', { headers: { Cookie: cookie } });
     expect(home.status).toBe(200);
-    expect(await home.text()).toContain('<title>YellowGSC · панель</title>');
+    expect(await home.text()).toContain('<title>YellowGSC · dashboard</title>');
 
     const out = await call(env, '/logout', { method: 'POST', headers: { Cookie: cookie } });
     expect(out.status).toBe(303);
@@ -95,7 +95,7 @@ describe('вход в панель', () => {
     for (let i = 0; i < 10; i++) expect((await login(env, `guess-${i}`)).status).toBe(401);
     const blocked = await login(env, TEST_SECRET);
     expect(blocked.status).toBe(429);
-    expect(await blocked.text()).toContain('Слишком много попыток');
+    expect(await blocked.text()).toContain('Too many attempts');
     const elsewhere = await login(env, TEST_SECRET, {}, '5.6.7.8');
     expect(elsewhere.status).toBe(303);
     expect(cookieOf(elsewhere)).toMatch(/^ygsc_session=/);

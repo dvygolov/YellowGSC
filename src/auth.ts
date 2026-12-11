@@ -99,7 +99,7 @@ export async function authRoutes(req: Request, env: Env): Promise<Response> {
   const key = String(form.get('key') ?? '').trim();
   const to = safeNext(String(form.get('next') ?? next));
   const ip = req.headers.get('CF-Connecting-IP') ?? 'local';
-  if (!(await env.LOGIN_LIMIT.limit({ key: ip })).success) return html(loginPage('Слишком много попыток — подождите минуту.', to), 429);
-  if (!(await keyMatches(secret, key))) return html(loginPage('Неверный ключ.', to), 401);
+  if (!(await env.LOGIN_LIMIT.limit({ key: ip })).success) return html(loginPage('Too many attempts — wait a minute.', to), 429);
+  if (!(await keyMatches(secret, key))) return html(loginPage('Wrong key.', to), 401);
   return new Response(null, { status: 303, headers: { Location: `${url.origin}${to}`, 'Set-Cookie': await sessionCookie(secret) } });
 }

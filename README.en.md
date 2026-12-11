@@ -2,6 +2,8 @@
 
 One page for the whole site portfolio: **Google Search Console + Bing Webmaster**. Clicks, impressions, CTR and average position over 7 / 28 / 90 days, deltas against the previous period of the same length, sparklines. Click a row — daily chart, striking distance (positions 4–20) and top queries.
 
+The UI is in English. The logo is the YellowTDS mask with a gold monocle on the right eye (its own icon, `public/logo.png`).
+
 Free Cloudflare: **Worker + D1 + Cron + built-in sign-in**. No server, no framework, no OAuth: GSC is read with service accounts (RS256-JWT via Web Crypto), Bing with API keys.
 
 **[Русская версия → README.md](README.md)**
