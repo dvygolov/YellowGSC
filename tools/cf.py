@@ -13,6 +13,7 @@
   cf.py <ws> fill <css> <value> [pageSubstring]
   cf.py <ws> select <css> <visibleText> [pageSubstring]
   cf.py <ws> text [pageSubstring]
+  cf.py <ws> bing-inspect <siteUrl> [request] [pageSubstring]   # Bing Webmaster: статус URL и «Request indexing»
 """
 import asyncio, os, re, sys
 from playwright.async_api import async_playwright
@@ -209,6 +210,36 @@ async def main(ws, cmd, *args):
             await dash.click('button[type="submit"], button:has-text("Verify")')
             await settle(dash, 12000)
             await report(dash, args[0] if args else None, 500)
+        elif cmd == "bing-inspect":
+            # bing-inspect <siteUrl> [request] [pageSubstring] — URL Inspection в Bing Webmaster.
+            # request: нажать «Request indexing» → подтвердить Submit; печатает статус и остаток квоты.
+            site = args[0]
+            request = "request" in args[1:]
+            pg = pick(ctx, next((a for a in args[1:] if a != "request"), "bing.com/webmasters"))
+            if pg is None:
+                print("нет вкладки bing.com/webmasters")
+                return
+            flat = lambda t: re.sub(r"\s+", " ", t).strip()
+            await pg.goto(f"https://www.bing.com/webmasters/urlinspection?siteUrl={site}", wait_until="domcontentloaded", timeout=60000)
+            await settle(pg, 6000)
+            await pg.fill('input[data-tag="urlInspectionInput"]', site)
+            await pg.click('button[data-tag="inspectBtn"]')
+            await pg.wait_for_selector('[data-tag="urlInspectionIndexCard"]', timeout=60000)
+            await settle(pg, 1500)
+            card = flat(await pg.inner_text('[data-tag="urlInspectionIndexCard"]'))
+            print(site, "|", card[:170])
+            if not request or "request indexing button" not in card.lower():
+                return
+            await pg.click('[data-tag="requestIndexingButton"]')
+            await pg.wait_for_selector('button[data-tag="submitBtn"]', timeout=15000)
+            quota = flat(await pg.inner_text(".modalBody"))
+            await pg.click('button[data-tag="submitBtn"]')
+            try:
+                await pg.wait_for_selector('[role="alert"]', timeout=20000)
+                result = flat(await pg.inner_text('[role="alert"]'))
+            except Exception:
+                result = "нет ответа от Bing"
+            print("   →", (quota[quota.find("Quota left"):][:40] if "Quota left" in quota else "квота не показана"), "|", result[:120])
         elif cmd == "mail-debug":
             mail = pick(ctx, "outlook.live.com")
             folder = args[1] if len(args) > 1 else "inbox"
