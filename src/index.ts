@@ -2,7 +2,7 @@ import type { Env } from './env.ts';
 import { collect } from './collect.ts';
 import { buildReport, topQueries, striking, type SortKey, type DbRow, type PropRow, type RunRow, type Source, type QueryAgg } from './report.ts';
 import { dashboardPage, siteDetail } from './render.ts';
-import { gscAccessToken, parseServiceAccount, gscQueries } from './gsc.ts';
+import { gscAccessToken, parseServiceAccounts, gscQueries } from './gsc.ts';
 import { isoAdd, errText } from './util.ts';
 
 const SORT_KEYS: SortKey[] = ['host', 'clicks', 'impressions', 'ctr', 'position', 'bing_clicks', 'bing_impressions'];
@@ -36,7 +36,7 @@ export default {
     if (url.pathname === '/') {
       const [e, props, run] = await Promise.all([
         ends(env.DB),
-        env.DB.prepare('SELECT host, gsc_site, bing_site FROM properties').all<PropRow>(),
+        env.DB.prepare('SELECT host, gsc_site, gsc_sa, bing_site, bing_key FROM properties').all<PropRow>(),
         env.DB.prepare('SELECT * FROM runs ORDER BY id DESC LIMIT 1').first<RunRow>(),
       ]);
       const last = e.gsc && e.bing ? (e.gsc < e.bing ? e.gsc : e.bing) : e.gsc ?? e.bing;
@@ -49,8 +49,8 @@ export default {
 
     if (url.pathname.startsWith('/site/')) {
       const host = decodeURIComponent(url.pathname.slice('/site/'.length));
-      const [e, props] = await Promise.all([ends(env.DB), env.DB.prepare('SELECT host, gsc_site, bing_site FROM properties WHERE host = ?').bind(host).all<PropRow>()]);
-      const prop = props.results[0] ?? { host, gsc_site: null, bing_site: null };
+      const [e, props] = await Promise.all([ends(env.DB), env.DB.prepare('SELECT host, gsc_site, gsc_sa, bing_site FROM properties WHERE host = ?').bind(host).all<PropRow>()]);
+      const prop = props.results[0] ?? { host, gsc_site: null, gsc_sa: null, bing_site: null };
       let view = null;
       if (e.gsc) {
         const rows = await env.DB.prepare('SELECT site, date, source, clicks, impressions, position_sum FROM daily WHERE source = ? AND site = ? AND date >= ?')
@@ -63,7 +63,9 @@ export default {
       let error: string | null = null;
       if (view && prop.gsc_site) {
         try {
-          const token = await gscAccessToken(parseServiceAccount(env.GSC_SA_JSON ?? ''));
+          const sa = parseServiceAccounts(env.GSC_SA_JSON ?? '').find((x) => x.client_email === prop.gsc_sa);
+          if (!sa) throw new Error(`service account ${prop.gsc_sa ?? ''} нет в GSC_SA_JSON`);
+          const token = await gscAccessToken(sa);
           const q = await gscQueries(token, prop.gsc_site, isoAdd(view.end, -(days - 1)), view.end);
           strikingRows = striking(q);
           top = topQueries(q);

@@ -1,5 +1,5 @@
 import type { Env } from './env.ts';
-import { parseServiceAccount, gscAccessToken, gscListSites, gscDaily, gscHost } from './gsc.ts';
+import { parseServiceAccounts, gscAccessToken, gscListSites, gscDaily, gscHost, type ServiceAccount } from './gsc.ts';
 import { bingListSites, bingDaily } from './bing.ts';
 import { ptDate, isoAdd, pool, errText } from './util.ts';
 
@@ -43,77 +43,105 @@ export async function collect(env: Env, now = new Date()): Promise<CollectResult
   const t0 = Date.now();
   const endDate = isoAdd(ptDate(now), -1);
   const startDate = isoAdd(endDate, -(WINDOW_DAYS - 1));
-  const props = new Map<string, { host: string; gsc: string | null; bing: string | null }>();
+  interface Prop {
+    host: string;
+    gsc: string | null;
+    gsc_sa: string | null;
+    bing: string | null;
+    bing_key: number | null;
+  }
+  const props = new Map<string, Prop>();
   const prop = (host: string) => {
     let p = props.get(host);
-    if (!p) props.set(host, (p = { host, gsc: null, bing: null }));
+    if (!p) props.set(host, (p = { host, gsc: null, gsc_sa: null, bing: null, bing_key: null }));
     return p;
   };
 
+  // ---------- GSC: по service account на кластер ----------
   const gsc: Part = { sites: 0, rows: 0, errors: [] };
   const gscRows: JsonRow[] = [];
-  if (!env.GSC_SA_JSON) gsc.errors.push('GSC_SA_JSON not set');
-  else {
-    try {
-      const token = await gscAccessToken(parseServiceAccount(env.GSC_SA_JSON));
-      const byHost = new Map<string, string>();
-      for (const site of await gscListSites(token)) {
-        const h = gscHost(site);
-        const cur = byHost.get(h);
-        if (!cur || site.startsWith('sc-domain:')) byHost.set(h, site);
-      }
-      gsc.sites = byHost.size;
-      const parts = await pool([...byHost], 5, async ([host, site]) => {
-        try {
-          return { host, site, rows: await gscDaily(token, site, startDate, endDate) };
-        } catch (e) {
-          gsc.errors.push(`${host}: ${errText(e)}`);
-          return { host, site, rows: [] };
+  let gscAccounts: ServiceAccount[] = [];
+  try {
+    gscAccounts = env.GSC_SA_JSON?.trim() ? parseServiceAccounts(env.GSC_SA_JSON) : [];
+  } catch (e) {
+    gsc.errors.push(errText(e));
+  }
+  if (!env.GSC_SA_JSON?.trim()) gsc.errors.push('GSC_SA_JSON not set');
+  if (gscAccounts.length) {
+    // хост → свойство + чей токен; sc-domain побеждает URL-prefix того же хоста (данные по всему домену)
+    const byHost = new Map<string, { site: string; sa: ServiceAccount; token: string }>();
+    await pool(gscAccounts, 3, async (sa) => {
+      try {
+        const token = await gscAccessToken(sa);
+        for (const { siteUrl } of await gscListSites(token)) {
+          const h = gscHost(siteUrl);
+          const cur = byHost.get(h);
+          if (!cur || siteUrl.startsWith('sc-domain:')) byHost.set(h, { site: siteUrl, sa, token });
         }
-      });
-      for (const p of parts) {
-        prop(p.host).gsc = p.site;
-        for (const r of p.rows) gscRows.push({ site: p.host, ...r });
+      } catch (e) {
+        gsc.errors.push(`${sa.client_email}: ${errText(e)}`);
       }
-      gsc.rows = gscRows.length;
-    } catch (e) {
-      gsc.errors.push(errText(e));
+    });
+    gsc.sites = byHost.size;
+    const parts = await pool([...byHost], 5, async ([host, { site, sa, token }]) => {
+      try {
+        return { host, site, sa, rows: await gscDaily(token, site, startDate, endDate) };
+      } catch (e) {
+        gsc.errors.push(`${host}: ${errText(e)}`);
+        return { host, site, sa, rows: [] };
+      }
+    });
+    for (const p of parts) {
+      prop(p.host).gsc = p.site;
+      prop(p.host).gsc_sa = p.sa.client_email;
+      for (const r of p.rows) gscRows.push({ site: p.host, ...r });
     }
+    gsc.rows = gscRows.length;
   }
 
+  // ---------- Bing: по API-ключу на кластер (через запятую/пробел/перенос) ----------
   const bing: Part = { sites: 0, rows: 0, errors: [] };
   const bingRows: JsonRow[] = [];
-  if (!env.BING_API_KEY) bing.errors.push('BING_API_KEY not set');
-  else {
-    try {
-      const sites = await bingListSites(env.BING_API_KEY);
-      bing.sites = sites.length;
-      const parts = await pool(sites, 3, async (s) => {
-        try {
-          return { s, rows: await bingDaily(env.BING_API_KEY!, s.url, startDate) };
-        } catch (e) {
-          bing.errors.push(`${s.host}: ${errText(e)}`);
-          return { s, rows: [] };
-        }
-      });
-      for (const { s, rows } of parts) {
-        prop(s.host).bing = s.url;
-        for (const r of rows) bingRows.push({ site: s.host, ...r });
+  const bingKeys = (env.BING_API_KEY ?? '').split(/[\s,;]+/).filter(Boolean);
+  if (!bingKeys.length) bing.errors.push('BING_API_KEY not set');
+  if (bingKeys.length) {
+    const listings = await pool(bingKeys, 2, async (key, i) => {
+      try {
+        return { i, sites: await bingListSites(key) };
+      } catch (e) {
+        bing.errors.push(`Bing key #${i + 1}: ${errText(e)}`);
+        return { i, sites: [] };
       }
-      bing.rows = bingRows.length;
-    } catch (e) {
-      bing.errors.push(errText(e));
+    });
+    const bingSites = new Map<string, { url: string; key: string; i: number }>();
+    for (const { i, sites } of listings) for (const s of sites) if (!bingSites.has(s.host)) bingSites.set(s.host, { url: s.url, key: bingKeys[i], i });
+    bing.sites = bingSites.size;
+    const parts = await pool([...bingSites], 3, async ([host, { url, key, i }]) => {
+      try {
+        return { host, i, rows: await bingDaily(key, url, startDate) };
+      } catch (e) {
+        bing.errors.push(`${host}: ${errText(e)}`);
+        return { host, i, rows: [] };
+      }
+    });
+    for (const { host, i, rows } of parts) {
+      prop(host).bing = bingSites.get(host)!.url;
+      prop(host).bing_key = i + 1;
+      for (const r of rows) bingRows.push({ site: host, ...r });
     }
+    bing.rows = bingRows.length;
   }
 
   const ranAt = now.toISOString();
   await env.DB.batch([
     env.DB
       .prepare(
-        `INSERT INTO properties (host, gsc_site, bing_site, seen_at)
-         SELECT json_extract(value,'$.host'), json_extract(value,'$.gsc'), json_extract(value,'$.bing'), ?1
+        `INSERT INTO properties (host, gsc_site, gsc_sa, bing_site, bing_key, seen_at)
+         SELECT json_extract(value,'$.host'), json_extract(value,'$.gsc'), json_extract(value,'$.gsc_sa'),
+                json_extract(value,'$.bing'), json_extract(value,'$.bing_key'), ?1
          FROM json_each(?2) WHERE true
-         ON CONFLICT(host) DO UPDATE SET gsc_site = excluded.gsc_site, bing_site = excluded.bing_site, seen_at = excluded.seen_at`
+         ON CONFLICT(host) DO UPDATE SET gsc_site = excluded.gsc_site, gsc_sa = excluded.gsc_sa,
+           bing_site = excluded.bing_site, bing_key = excluded.bing_key, seen_at = excluded.seen_at`
       )
       .bind(ranAt, JSON.stringify([...props.values()])),
     upsertDaily(env.DB, 'gsc', gscRows),

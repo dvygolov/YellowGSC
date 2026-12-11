@@ -25,6 +25,8 @@ flowchart LR
 - `src/report.ts` — чистая логика периодов: окно каждого источника заканчивается на его последней дате (у GSC и Bing разный лаг), `position_sum` → средневзвешенная позиция.
 - `src/render.ts`, `src/style.ts` — HTML/CSS без фреймворка.
 - Внешние API не дёргаются при загрузке страницы — Bing троттлит, GSC платный по квоте.
+- Ключей может быть несколько (кластеры NRD Lazy 1 / 2): `properties.gsc_sa` / `bing_key` запоминают, какой ключ видит сайт, — live-запрос топ-запросов идёт тем же ключом.
+- GSC/Bing дёргаются напрямую из Cloudflare, без прокси (как и gsc-hub: у него прокси только для проверки бэклинков). Service account — отдельная идентичность без cookies и браузерного отпечатка; общий egress Cloudflare связывает аккаунты слабее, чем выделенный IP. Если Google начнёт отдавать 403 по IP — это сразу видно в шапке (`GSC 12/13` + список ошибок), тогда и только тогда добавляем релей.
 
 ## Деплой
 
@@ -33,8 +35,8 @@ npm i
 npx wrangler login
 npx wrangler d1 create gsc-panel            # id → wrangler.toml
 npx wrangler d1 execute gsc-panel --remote --file=schema.sql
-npx wrangler secret put GSC_SA_JSON         # JSON-ключ service account (Restricted в GSC)
-npx wrangler secret put BING_API_KEY        # ключ Bing Webmaster API
+npx wrangler secret put GSC_SA_JSON         # JSON-ключ service account (Restricted в GSC) или JSON-массив таких ключей — по одному на кластер
+npx wrangler secret put BING_API_KEY        # ключ(и) Bing Webmaster API, несколько — через запятую
 npx wrangler deploy                         # заодно создаёт custom domain gsc.mirvo.cc
 ```
 

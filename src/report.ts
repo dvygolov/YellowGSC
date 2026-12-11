@@ -15,7 +15,9 @@ export interface DbRow {
 export interface PropRow {
   host: string;
   gsc_site: string | null;
+  gsc_sa: string | null;
   bing_site: string | null;
+  bing_key: number | null;
 }
 
 export interface RunRow {

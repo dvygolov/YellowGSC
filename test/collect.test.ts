@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import worker from '../src/index.ts';
 import { FakeD1 } from './fakeD1.ts';
-import { makeSa, gscMock, bingMock, combined, seededEnv } from './helpers.ts';
+import { makeSa, gscMock, bingMock, combined, seededEnv, SA1, SA2 } from './helpers.ts';
 import { collect, WINDOW_DAYS } from '../src/collect.ts';
 import type { Env } from '../src/env.ts';
 import { parseServiceAccount, gscHost } from '../src/gsc.ts';
@@ -48,6 +48,44 @@ describe('collect', () => {
       { site: 'a.co.uk', impressions: 20 },
     ]);
     expect(db.db.prepare('SELECT bing_site FROM properties WHERE host=?').get('a.co.uk')).toEqual({ bing_site: 'https://a.co.uk/' });
+  });
+
+  it('два service account и два Bing-ключа сливаются в один портфель', async () => {
+    const db = new FakeD1();
+    const env = {
+      DB: db.asD1(),
+      GSC_SA_JSON: JSON.stringify([JSON.parse(await makeSa(SA1)), JSON.parse(await makeSa(SA2))]),
+      BING_API_KEY: 'key-one-aaaa, key-two-bbbb\n',
+    } as Env;
+    vi.stubGlobal(
+      'fetch',
+      combined(
+        gscMock({}, undefined, {
+          [SA1]: { 'sc-domain:a.co.uk': { days: 5, impressions: 10 } },
+          [SA2]: { 'https://b.com/': { days: 3, impressions: 7 } },
+        }),
+        bingMock([], { aaaa: ['https://a.co.uk/'], bbbb: ['https://b.com/'] })
+      )
+    );
+    const r = await collect(env, new Date('2026-12-11T12:00:00Z'));
+    expect(r.gsc.sites).toBe(2);
+    expect(r.bing.sites).toBe(2);
+    expect([...r.gsc.errors, ...r.bing.errors]).toEqual([]);
+    const props = db.db.prepare('SELECT host, gsc_site, gsc_sa, bing_site, bing_key FROM properties ORDER BY host').all();
+    expect(props).toEqual([
+      { host: 'a.co.uk', gsc_site: 'sc-domain:a.co.uk', gsc_sa: SA1, bing_site: 'https://a.co.uk/', bing_key: 1 },
+      { host: 'b.com', gsc_site: 'https://b.com/', gsc_sa: SA2, bing_site: 'https://b.com/', bing_key: 2 },
+    ]);
+    // Bing с одним сайтом на ключ отвечает объектом, а не массивом → 1 строка на ключ
+    expect((db.db.prepare("SELECT COUNT(*) AS n FROM daily").get() as { n: number }).n).toBe(5 + 3 + 1 + 1);
+  });
+
+  it('непроверенные GSC-свойства отсеиваются', async () => {
+    const db = new FakeD1();
+    vi.stubGlobal('fetch', gscMock({ 'sc-domain:ok.co.uk': { days: 2, impressions: 5 }, 'sc-domain:unverified.co.uk': { days: 2, impressions: 5 } }));
+    const r = await collect({ DB: db.asD1(), GSC_SA_JSON: await makeSa() } as Env, new Date('2026-12-11T12:00:00Z'));
+    expect(r.gsc.sites).toBe(1);
+    expect(db.db.prepare('SELECT host FROM properties').all()).toEqual([{ host: 'ok.co.uk' }]);
   });
 
   it('без секретов — не падает, а записывает ошибки в runs', async () => {
@@ -108,6 +146,7 @@ describe('роуты воркера', () => {
 
   it('GET /refresh — собирает и редиректит назад', async () => {
     const { env } = await seededEnv();
+    vi.stubGlobal('fetch', combined(gscMock({ 'sc-domain:a.co.uk': { days: 30, impressions: 40 } }), bingMock(['https://a.co.uk/']))); // без реальной сети
     const res = await get('/refresh', env);
     expect(res.status).toBe(303);
     expect(res.headers.get('Location')).toBe('http://gsc.test/');

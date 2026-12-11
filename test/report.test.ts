@@ -26,9 +26,9 @@ for (let i = 0; i < 28; i++) rows.push(row('a.co.uk', isoAdd(END, -28 - i), 'gsc
 rows.push(row('b.com', isoAdd(END, -30), 'bing', 5, 100, 0)); // старые данные Bing по b.com вне периода
 
 const props = [
-  { host: 'a.co.uk', gsc_site: 'sc-domain:a.co.uk', bing_site: null },
-  { host: 'b.com', gsc_site: 'https://b.com/', bing_site: 'https://b.com/' },
-  { host: 'c.com', gsc_site: null, bing_site: 'https://c.com/' },
+  { host: 'a.co.uk', gsc_site: 'sc-domain:a.co.uk', gsc_sa: 'one@test.iam.gserviceaccount.com', bing_site: null, bing_key: null },
+  { host: 'b.com', gsc_site: 'https://b.com/', gsc_sa: 'two@test.iam.gserviceaccount.com', bing_site: 'https://b.com/', bing_key: 2 },
+  { host: 'c.com', gsc_site: null, gsc_sa: null, bing_site: 'https://c.com/', bing_key: 1 },
 ];
 
 describe('buildReport', () => {

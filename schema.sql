@@ -10,10 +10,14 @@ CREATE TABLE IF NOT EXISTS daily (
   PRIMARY KEY (site, date, source)
 ) WITHOUT ROWID;
 
+-- gsc_sa / bing_key — какой именно ключ видит свойство: их может быть несколько (по кластеру),
+-- и для живого запроса топ-запросов нужно знать, чей токен использовать.
 CREATE TABLE IF NOT EXISTS properties (
   host       TEXT PRIMARY KEY,
   gsc_site   TEXT,
+  gsc_sa     TEXT,
   bing_site  TEXT,
+  bing_key   INTEGER,
   seen_at    TEXT NOT NULL
 );
 

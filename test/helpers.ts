@@ -5,7 +5,10 @@ import type { Env } from '../src/env.ts';
 import { isoAdd } from '../src/util.ts';
 
 /** Реальная RSA-пара, чтобы прогнать путь JWT → importKey → sign. Токен-эндпоинт замокан. */
-export async function makeSa(): Promise<string> {
+export const SA1 = 'sa@test.iam.gserviceaccount.com';
+export const SA2 = 'second@test.iam.gserviceaccount.com';
+
+export async function makeSa(email = SA1): Promise<string> {
   const pair = (await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, [
     'sign',
     'verify',
@@ -15,7 +18,7 @@ export async function makeSa(): Promise<string> {
   for (const b of der) s += String.fromCharCode(b);
   const b64 = btoa(s).replace(/(.{64})/g, '$1\n');
   return JSON.stringify({
-    client_email: 'sa@test.iam.gserviceaccount.com',
+    client_email: email,
     private_key: `-----BEGIN PRIVATE KEY-----\n${b64}\n-----END PRIVATE KEY-----\n`,
     token_uri: 'https://oauth2.googleapis.com/token',
   });
@@ -23,7 +26,8 @@ export async function makeSa(): Promise<string> {
 
 export type GscFixture = Record<string, { days: number; impressions: number; queries?: [string, string, number, number, number][] }>;
 
-export function gscMock(sites: GscFixture, fail?: string) {
+/** byEmail — отдельный набор сайтов per service account (токен в моке = email); иначе один набор на всех. */
+export function gscMock(sites: GscFixture, fail?: string, byEmail?: Record<string, GscFixture>) {
   return async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = String(input instanceof Request ? input.url : input);
     if (url === 'https://oauth2.googleapis.com/token') {
@@ -34,16 +38,20 @@ export function gscMock(sites: GscFixture, fail?: string) {
       const [header, payload, sig] = (body.get('assertion') ?? '').split('.');
       const claims = JSON.parse(b64(payload));
       const h = JSON.parse(b64(header));
-      if (h.alg !== 'RS256' || claims.iss !== 'sa@test.iam.gserviceaccount.com' || claims.aud !== 'https://oauth2.googleapis.com/token') return new Response('bad assertion', { status: 400 });
+      if (h.alg !== 'RS256' || !/@test\.iam\.gserviceaccount\.com$/.test(claims.iss) || claims.aud !== 'https://oauth2.googleapis.com/token') return new Response('bad assertion', { status: 400 });
       if (!claims.scope?.includes('webmasters.readonly') || claims.exp - claims.iat !== 3600 || sig.length < 300) return new Response('bad claims', { status: 400 });
-      return Response.json({ access_token: 'tok' });
+      return Response.json({ access_token: claims.iss }); // токен = email, чтобы мок различал аккаунты
     }
-    if (url.endsWith('sites/list')) return Response.json({ site: Object.keys(sites).map((siteUrl) => ({ siteUrl })) });
+    const token = new Headers(init?.headers).get('Authorization')?.replace(/^Bearer /, '') ?? '';
+    const forToken = (byEmail && token in byEmail ? byEmail[token] : sites) as GscFixture;
+    if (url.endsWith('/webmasters/v3/sites')) {
+      return Response.json({ siteEntry: Object.keys(forToken).map((siteUrl) => ({ siteUrl, permissionLevel: siteUrl.includes('unverified') ? 'siteUnverifiedUser' : 'siteRestrictedUser' })) });
+    }
     const m = /sites\/(.+)\/searchAnalytics\/query/.exec(url);
     if (m) {
       const site = decodeURIComponent(m[1]);
       if (site === fail) return new Response('permission denied', { status: 403 });
-      const fx = sites[site];
+      const fx = forToken[site];
       if (!fx) return new Response('not found', { status: 404 });
       const body = JSON.parse(String(init?.body));
       if (body.dimensions?.length === 2) {
@@ -58,15 +66,18 @@ export function gscMock(sites: GscFixture, fail?: string) {
   };
 }
 
-export function bingMock(sites: string[]) {
+/** byKeySuffix — сайты per API-ключ (по последних 4 символах ключа); иначе один набор на все ключи. */
+export function bingMock(sites: string[], byKeySuffix?: Record<string, string[]>) {
   return async (input: RequestInfo | URL): Promise<Response> => {
     const url = String(input instanceof Request ? input.url : input);
-    if (url.includes('GetUserSites')) return Response.json({ d: sites.map((u) => ({ Url: u, IsVerified: true })) });
+    const key = new URL(url).searchParams.get('apikey') ?? '';
+    const own = byKeySuffix?.[Object.keys(byKeySuffix).find((sfx) => key.trim().endsWith(sfx)) ?? ''] ?? sites;
+    if (url.includes('GetUserSites')) return Response.json({ d: own.map((u) => ({ Url: u, IsVerified: true })) });
     if (url.includes('GetRankAndTrafficStats')) {
       const site = new URL(url).searchParams.get('siteUrl')!;
       if (site.includes('broken')) return new Response('{"ErrorCode":4,"Message":"ThrottleUser"}', { status: 200 });
       const d = [{ Date: '/Date(1796774400000)/', Clicks: 1, Impressions: 20 }, { Date: '/Date(1796688000000)/', Clicks: 1, Impressions: 20 }]; // 09.12 и 08.12.2026
-      return Response.json({ d: sites.length === 1 ? d[0] : d }); // одиночный ответ Bing приходит объектом, не массивом
+      return Response.json({ d: own.length === 1 ? d[0] : d }); // одиночный ответ Bing приходит объектом, не массивом
     }
     return new Response('unmocked ' + url, { status: 500 });
   };

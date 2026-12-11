@@ -42,14 +42,14 @@ export const pathOf = (url: string): string => {
   }
 };
 
-export async function pool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+export async function pool<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length);
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(limit, items.length) }, async () => {
       while (next < items.length) {
         const k = next++;
-        out[k] = await fn(items[k]);
+        out[k] = await fn(items[k], k);
       }
     })
   );

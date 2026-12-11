@@ -33,6 +33,14 @@ function pemToDer(pem: string): Uint8Array {
   return out;
 }
 
+/** Секрет GSC_SA_JSON — один объект service account или JSON-массив таких объектов (по одному на кластер). */
+export function parseServiceAccounts(json: string): ServiceAccount[] {
+  const o = JSON.parse(json) as unknown;
+  const list = (Array.isArray(o) ? o : [o]) as unknown[];
+  if (!list.length) throw new Error('GSC_SA_JSON: пустой список service account');
+  return list.map((x) => parseServiceAccount(JSON.stringify(x)));
+}
+
 export async function gscAccessToken(sa: ServiceAccount): Promise<string> {
   const iat = Math.floor(Date.now() / 1000);
   const input = `${b64url(enc.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' })))}.${b64url(
@@ -70,9 +78,15 @@ async function gscFetch<T>(token: string, path: string, init: RequestInit = {}):
   return (await res.json()) as T;
 }
 
-export async function gscListSites(token: string): Promise<string[]> {
-  const r = await gscFetch<{ site?: { siteUrl: string }[] }>(token, 'sites/list');
-  return (r.site ?? []).map((s) => s.siteUrl);
+export interface GscSite {
+  siteUrl: string;
+  permissionLevel: string;
+}
+
+/** Список свойств, доступных аккаунту. Непроверенные (siteUnverifiedUser) отсеиваются — по ним API данных не отдаёт. */
+export async function gscListSites(token: string): Promise<GscSite[]> {
+  const r = await gscFetch<{ siteEntry?: { siteUrl: string; permissionLevel: string }[] }>(token, 'sites');
+  return (r.siteEntry ?? []).filter((s) => s.permissionLevel !== 'siteUnverifiedUser');
 }
 
 /** sc-domain:example.com → example.com; https://www.example.com/x/ → www.example.com */

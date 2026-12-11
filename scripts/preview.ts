@@ -31,7 +31,7 @@ const sites: [string, number, number, number, number][] = [
 const rows: DbRow[] = [];
 const props: PropRow[] = [];
 for (const [host, clicks, impr, pos, days] of sites) {
-  props.push({ host, gsc_site: `sc-domain:${host}`, bing_site: host === 'nvcasinorecensioni.com' ? null : `https://${host}/` });
+  props.push({ host, gsc_site: `sc-domain:${host}`, gsc_sa: null, bing_site: host === 'nvcasinorecensioni.com' ? null : `https://${host}/`, bing_key: null });
   // рост показов как в отчёте: 110 → 233 → 288 → 500 по сети за 4 дня, дальше шум
   const w = Array.from({ length: days }, (_, i) => 0.3 + (i / (days - 1)) * 1.6 + rnd() * 0.5);
   const sumW = w.reduce((a, b) => a + b, 0);
@@ -52,7 +52,7 @@ for (const [host, clicks, impr, pos, days] of sites) {
   }
 }
 // legacy-сайт только в Bing — чтобы видеть бейдж «нет в GSC»
-props.push({ host: 'ringospin-casino.it', gsc_site: null, bing_site: 'https://ringospin-casino.it/' });
+props.push({ host: 'ringospin-casino.it', gsc_site: null, gsc_sa: null, bing_site: 'https://ringospin-casino.it/', bing_key: null });
 for (let i = 0; i < 28; i++) rows.push({ site: 'ringospin-casino.it', date: isoAdd(BING_END, -i), source: 'bing', clicks: 2, impressions: 30 + Math.round(rnd() * 20), position_sum: 0 });
 
 const run: RunRow = { ran_at: '2026-12-11T14:02:11Z', gsc_sites: 13, gsc_rows: 412, gsc_errors: null, bing_sites: 13, bing_rows: 112, bing_errors: null, duration_ms: 6400 };
