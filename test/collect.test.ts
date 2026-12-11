@@ -157,6 +157,17 @@ describe('роуты воркера', () => {
     expect((db.db.prepare('SELECT COUNT(*) AS n FROM runs').get() as { n: number }).n).toBe(2);
   });
 
+  it('шапка таблицы: GSC и Bing, колонки Bing со своими заголовками', async () => {
+    const { env } = await seededEnv();
+    const h = await (await get('/', env)).text();
+    const [head, second] = /<thead>([\s\S]*?)<\/thead>/.exec(h)![1].split('<tr>').slice(1);
+    expect(head).toContain('>GSC</th>');
+    expect(head).toContain('>Bing</th>');
+    expect(head).not.toContain('as of');
+    expect((second.match(/<th/g) ?? []).length).toBe(6); // 4 GSC + 2 Bing; лишняя пустая ячейка сдвигала заголовки Bing на колонку вправо
+    expect(second).toContain('<th class="r sep"><a class="" href="/?days=28&amp;sort=bing_clicks&amp;dir=desc">Clicks</a></th>');
+  });
+
   it('в шапке — форма Refresh (POST) и выход', async () => {
     const { env } = await seededEnv();
     const h = await (await get('/', env)).text();

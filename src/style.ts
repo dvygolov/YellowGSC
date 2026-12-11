@@ -105,7 +105,6 @@ table.sites{width:100%;border-collapse:separate;border-spacing:0;min-width:980px
 .sites thead tr:first-child th.src .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px}
 .sites thead tr:first-child th.g .dot{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
 .sites thead tr:first-child th.b .dot{background:var(--blue);box-shadow:0 0 8px var(--blue)}
-.sites thead tr:first-child th .asof{color:var(--muted);font-weight:400;letter-spacing:0;text-transform:none;margin-left:8px}
 .sites thead tr:nth-child(2) th{padding-top:4px;padding-bottom:9px;font:500 11.5px/1 var(--font);color:var(--muted)}
 .sites thead th a{color:inherit;display:inline-flex;align-items:center;gap:4px}
 .sites thead th a:hover{color:var(--text)}

@@ -89,8 +89,8 @@ describe('sumPeriod / delta', () => {
   it('дельты', () => {
     expect(delta(10, 5)).toMatchObject({ pct: 100, dir: 'up', text: '+100%' });
     expect(delta(5, 10)).toMatchObject({ dir: 'down', text: '−50%' });
-    expect(delta(0, 0).dir).toBe('flat');
-    expect(delta(3, 0).dir).toBe('new');
+    expect(delta(0, 0)).toMatchObject({ dir: 'none', text: '' }); // 0 против 0 — чипа нет
+    expect(delta(3, 0)).toMatchObject({ dir: 'none', text: '' }); // нет базы — чипа нет
     expect(delta(10, 10).text).toBe('0%');
   });
   it('даты', () => {

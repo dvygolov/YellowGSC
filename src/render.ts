@@ -43,7 +43,7 @@ export function chart(series: { clicks: number; impressions: number }[]): string
 }
 
 const chip = (d: ReturnType<typeof delta>, invert = false): string => {
-  if (d.dir === 'new') return ''; // сравнивать не с чем — чип не рисуем
+  if (d.dir === 'none') return ''; // сравнивать не с чем — чип не рисуем
   if (d.dir === 'flat') return `<span class="chip flat">${esc(d.text)}</span>`;
   const good = invert ? d.dir === 'down' : d.dir === 'up';
   return `<span class="chip ${good ? 'up' : 'down'}">${esc(d.text)}</span>`;
@@ -72,10 +72,10 @@ function cell(view: SourceView | null, kind: 'clicks' | 'impressions' | 'ctr' | 
   }
 }
 
-const sortLink = (r: Report, key: SortKey, label: string, right = true): string => {
+const sortLink = (r: Report, key: SortKey, label: string, right = true, sep = false): string => {
   const on = r.sort === key;
   const dir: 'asc' | 'desc' = on ? (r.dir === 'asc' ? 'desc' : 'asc') : key === 'host' || key === 'position' ? 'asc' : 'desc';
-  return `<th class="${right ? 'r' : ''}"><a class="${on ? 'on' : ''}" href="${url(r.days, key, dir)}">${label}${on ? (r.dir === 'asc' ? ' ↑' : ' ↓') : ''}</a></th>`;
+  return `<th class="${right ? 'r' : ''}${sep ? ' sep' : ''}"><a class="${on ? 'on' : ''}" href="${url(r.days, key, dir)}">${label}${on ? (r.dir === 'asc' ? ' ↑' : ' ↓') : ''}</a></th>`;
 };
 
 function kpi(cls: string, label: string, value: string, chipHtml: string, sub: string, series: { clicks: number; impressions: number }[] | null): string {
@@ -143,10 +143,10 @@ export function dashboardPage(r: Report): string {
     <div class="tbl-wrap"><table class="sites">
       <thead>
         <tr><th rowspan="2">Site</th><th rowspan="2">Trend</th>
-          <th class="src g" colspan="4"><span class="dot"></span>Google Search Console${g ? `<span class="asof">as of ${fmtDay(g.end)}</span>` : ''}</th>
-          <th class="sep src b" colspan="2"><span class="dot"></span>Bing Webmaster${b ? `<span class="asof">as of ${fmtDay(b.end)}</span>` : ''}</th></tr>
+          <th class="src g" colspan="4"><span class="dot"></span>GSC</th>
+          <th class="sep src b" colspan="2"><span class="dot"></span>Bing</th></tr>
         <tr>${sortLink(r, 'clicks', 'Clicks')}${sortLink(r, 'impressions', 'Impressions')}${sortLink(r, 'ctr', 'CTR')}${sortLink(r, 'position', 'Pos.')}
-          <th class="sep"></th>${sortLink(r, 'bing_clicks', 'Clicks')}${sortLink(r, 'bing_impressions', 'Impressions')}</tr>
+          ${sortLink(r, 'bing_clicks', 'Clicks', true, true)}${sortLink(r, 'bing_impressions', 'Impressions')}</tr>
       </thead>
       <tbody>${rows || `<tr><td colspan="8"><div class="empty">No data yet. <span class="green">Hit Refresh</span> — the first collection takes about a minute.</div></td></tr>`}</tbody>
     </table></div>

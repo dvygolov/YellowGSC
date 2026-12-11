@@ -16,12 +16,12 @@ export interface Delta {
   pct: number | null;
   text: string;
   /** good = выросло то, что должно расти (клики, показы, CTR); позиция инвертируется при рендере */
-  dir: 'up' | 'down' | 'flat' | 'new';
+  /** none = сравнивать не с чем (в прошлом периоде 0) — чип не показывается */
+  dir: 'up' | 'down' | 'flat' | 'none';
 }
 
 export function delta(cur: number, prev: number): Delta {
-  if (prev === 0 && cur === 0) return { pct: null, text: '—', dir: 'flat' };
-  if (prev === 0) return { pct: null, text: 'new', dir: 'new' };
+  if (prev === 0) return { pct: null, text: '', dir: 'none' };
   const pct = ((cur - prev) / prev) * 100;
   const rounded = Math.round(pct * 10) / 10;
   if (rounded === 0) return { pct: 0, text: '0%', dir: 'flat' };
