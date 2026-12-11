@@ -168,6 +168,35 @@ tr.detail-row>td{padding:0;background:rgba(13,24,48,.55);border-bottom:1px solid
   background:linear-gradient(90deg,var(--green),var(--amber) 55%,var(--red))}
 .pos i::after{content:'';position:absolute;top:-2.5px;left:var(--x);width:2px;height:9px;background:#fff;box-shadow:0 0 6px #fff;border-radius:1px}
 
+/* ---------- вход ---------- */
+.btn[type=submit]{cursor:pointer}
+.actions form{margin:0}
+.btn.ghost{color:var(--muted-2);border-color:var(--line-2)}
+.btn.ghost:hover{color:var(--text);border-color:var(--text);box-shadow:none;text-shadow:none}
+.login{position:relative;z-index:2;min-height:100vh;display:grid;place-items:center;padding:24px}
+.login-card{position:relative;overflow:hidden;width:min(420px,100%);margin:0;padding:38px 34px 30px;text-align:center;
+  background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:20px;
+  border:1px solid rgba(0,255,0,.2);box-shadow:var(--glow),0 0 80px rgba(0,255,0,.07)}
+.login-card::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;
+  background:linear-gradient(90deg,transparent,rgba(0,255,0,.6),transparent);animation:scan-tall 7s linear infinite;pointer-events:none}
+@keyframes scan-tall{0%{transform:translateY(-6px);opacity:0}6%{opacity:1}94%{opacity:1}100%{transform:translateY(520px);opacity:0}}
+.login-card img{width:78px;height:78px;filter:drop-shadow(0 0 18px rgba(0,255,0,.45))}
+.login-title{display:block;margin-top:14px;font-size:30px}
+.login-sub{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:8px}
+.login-sub .green{text-shadow:0 0 6px rgba(0,255,0,.6)}
+.field{margin-top:28px;text-align:left}
+.field label{display:block;font:600 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
+.field input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line-2);background:rgba(0,20,40,.6);color:var(--title);
+  font:500 15px var(--mono);outline:0;transition:border-color .2s ease,box-shadow .2s ease}
+.field input:focus{border-color:rgba(0,255,0,.55);box-shadow:0 0 0 3px rgba(0,255,0,.1),0 0 22px rgba(0,255,0,.12)}
+.login-btn{width:100%;justify-content:center;margin-top:16px;padding:14px;font-size:13px}
+.login-err{margin-top:16px;font:500 12px/1.5 var(--mono);color:var(--red);text-shadow:0 0 8px rgba(255,90,60,.4)}
+.login-hint{margin-top:18px;font:11px/1.6 var(--mono);color:var(--muted)}
+.setup{position:relative;z-index:2;max-width:580px;margin:48px auto;padding:20px 24px;font:13px/1.65 var(--mono);color:var(--amber);
+  background:var(--glass);border:1px solid rgba(255,182,6,.35);border-radius:12px;box-shadow:var(--glow)}
+.setup b{display:block;margin-bottom:6px;color:var(--title)}
+.setup code{color:var(--green);text-shadow:0 0 6px rgba(0,255,0,.5)}
+
 footer{position:relative;z-index:2;padding:0 32px 28px;font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 footer a{color:var(--muted)} footer a:hover{color:var(--green)}
 
@@ -178,6 +207,6 @@ footer a{color:var(--muted)} footer a:hover{color:var(--green)}
   .kpis{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){
-  #rain{display:none}.kpi::before{display:none}.cursor{animation:none}.btn,.btn::before,.host .caret{transition:none}
+  #rain{display:none}.kpi::before,.login-card::before{display:none}.cursor{animation:none}.btn,.btn::before,.host .caret{transition:none}
 }
 `;

@@ -2,3 +2,7 @@ node_modules/
 .wrangler/
 .dev.vars
 *.log
+
+# Локальная машина: эндпоинты, прокси, машинные пути
+.local/
+wrangler.local.toml

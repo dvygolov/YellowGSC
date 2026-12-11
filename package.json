@@ -1,5 +1,5 @@
 {
-  "name": "gsc-panel",
+  "name": "yellowgsc",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,9 @@
     "test": "vitest run",
     "check": "tsc --noEmit && tsc --noEmit -p test/tsconfig.json",
     "preview": "node scripts/preview.ts",
-    "db:init": "wrangler d1 execute gsc-panel --remote --file=schema.sql"
+    "db:init": "wrangler d1 execute yellowgsc --remote --file=schema.sql",
+    "deploy:local": "wrangler deploy -c wrangler.local.toml",
+    "db:init:local": "wrangler d1 execute yellowgsc --remote --file=schema.sql -c wrangler.local.toml"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261209.1",
@@ -16,5 +18,6 @@
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
     "wrangler": "^4.173.1"
-  }
+  },
+  "description": "YellowGSC — панель портфеля сайтов: Google Search Console + Bing Webmaster. Cloudflare Worker + D1 + Cron."
 }

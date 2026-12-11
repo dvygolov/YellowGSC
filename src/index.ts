@@ -1,34 +1,28 @@
 import type { Env } from './env.ts';
 import { collect } from './collect.ts';
 import { buildReport, topQueries, striking, type SortKey, type DbRow, type PropRow, type RunRow, type Source, type QueryAgg } from './report.ts';
-import { dashboardPage, siteDetail } from './render.ts';
+import { dashboardPage, siteDetail, setupPage } from './render.ts';
 import { gscAccessToken, parseServiceAccounts, gscQueries } from './gsc.ts';
-import { isoAdd, errText } from './util.ts';
+import { authRoutes, hasSession, sameOrigin } from './auth.ts';
+import { html, isoAdd, errText } from './util.ts';
 
 const SORT_KEYS: SortKey[] = ['host', 'clicks', 'impressions', 'ctr', 'position', 'bing_clicks', 'bing_impressions'];
 const PERIODS = [7, 28, 90];
-
-const html = (body: string, status = 200): Response =>
-  new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 
 const ends = async (db: D1Database): Promise<Partial<Record<Source, string>>> => {
   const r = await db.prepare('SELECT source, MAX(date) AS end FROM daily GROUP BY source').all<{ source: Source; end: string }>();
   return Object.fromEntries(r.results.map((x) => [x.source, x.end]));
 };
 
-export default {
-  async scheduled(_ctrl: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(collect(env));
-  },
-
-  async fetch(req: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
-    const url = new URL(req.url);
+/** Страницы панели. Вызывается только для авторизованного запроса своего origin. */
+async function app(req: Request, env: Env, url: URL): Promise<Response> {
     const p = url.searchParams;
     const days = PERIODS.includes(Number(p.get('days'))) ? (Number(p.get('days')) as 7 | 28 | 90) : 28;
     const sort = SORT_KEYS.includes(p.get('sort') as SortKey) ? (p.get('sort') as SortKey) : 'clicks';
     const dir = p.get('dir') === 'asc' ? 'asc' : 'desc';
 
     if (url.pathname === '/refresh') {
+      if (req.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
       await collect(env);
       return Response.redirect(`${url.origin}/`, 303);
     }
@@ -77,5 +71,22 @@ export default {
     }
 
     return env.ASSETS.fetch(req);
+}
+
+export default {
+  async scheduled(_ctrl: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(collect(env));
+  },
+
+  async fetch(req: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(req.url);
+    // без секрета входа панель закрыта целиком — не может остаться случайно открытой
+    if (!env.AUTH_SECRET) return html(setupPage(), 503);
+    if (!sameOrigin(req, url)) return new Response('Forbidden', { status: 403 });
+    if (url.pathname === '/login' || url.pathname === '/logout') return authRoutes(req, env);
+    if (!(await hasSession(req.headers.get('Cookie'), env.AUTH_SECRET))) {
+      return Response.redirect(`${url.origin}/login?next=${encodeURIComponent(url.pathname + url.search)}`, 303);
+    }
+    return app(req, env, url);
   },
 };

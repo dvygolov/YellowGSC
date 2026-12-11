@@ -1,4 +1,4 @@
-name = "gsc-panel"
+name = "yellowgsc"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = false
@@ -9,8 +9,9 @@ binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "gsc-panel"
-database_id = "REPLACE_AFTER_CREATE"
+database_name = "yellowgsc"
+# id своей базы после `wrangler d1 create yellowgsc`
+database_id = "REPLACE_AFTER_D1_CREATE"
 
 # каждые 6 часов: GSC публикует «final» данные раз в сутки, Bing тоже
 [triggers]
@@ -20,6 +21,14 @@ crons = ["0 */6 * * *"]
 pattern = "gsc.mirvo.cc"
 custom_domain = true
 
+# /login: не больше 10 попыток в минуту с одного IP (rate limiter объявляется через unsafe.bindings — так требует синтаксис wrangler)
+[[unsafe.bindings]]
+type = "ratelimit"
+name = "LOGIN_LIMIT"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
 # Секреты (не в этом файле):
-#   wrangler secret put GSC_SA_JSON     — JSON-ключ service account с доступом к Search Console
-#   wrangler secret put BING_API_KEY    — ключ Bing Webmaster API
+#   wrangler secret put AUTH_SECRET      — секрет входа (длинная случайная строка из KeePass); без него панель закрыта
+#   wrangler secret put GSC_SA_JSON     — JSON-ключ service account или JSON-массив таких ключей
+#   wrangler secret put BING_API_KEY    — ключ Bing Webmaster API, несколько — через запятую

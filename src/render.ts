@@ -4,6 +4,13 @@ import type { Report, SiteView, SourceView, SortKey, QueryAgg } from './report.t
 
 const url = (days: number, sort: SortKey, dir: 'asc' | 'desc'): string => `/?days=${days}&amp;sort=${sort}&amp;dir=${dir}`;
 
+/** Общая <head>: у панели и у формы входа одни шрифты и стили. */
+const head = (title: string): string => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title><link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>${CSS}</style></head>`;
+
 /** Спарклайн: показы (голубая линия + заливка) и клики (жёлтая), каждая на своей шкале. */
 export function sparkline(series: { clicks: number; impressions: number }[], w = 150, h = 30): string {
   const n = series.length;
@@ -117,11 +124,7 @@ export function dashboardPage(r: Report): string {
   ].join('');
   const seg = [7, 28, 90].map((d) => `<a class="${d === r.days ? 'on' : ''}" href="${url(d, r.sort, r.dir)}">${d} дней</a>`).join('');
   const rows = r.sites.map((s) => siteRow(r, s)).join('');
-  return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>YellowGSC · панель</title><link rel="icon" href="/logo.png">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<style>${CSS}</style></head><body>
+  return `${head('YellowGSC · панель')}<body>
 <canvas id="rain"></canvas><div class="grid-overlay"></div><div class="blob b1"></div><div class="blob b2"></div>
 <svg width="0" height="0" style="position:absolute"><defs>
 <linearGradient id="sgImpr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03a9f4" stop-opacity=".35"/><stop offset="1" stop-color="#03a9f4" stop-opacity="0"/></linearGradient>
@@ -129,7 +132,7 @@ export function dashboardPage(r: Report): string {
 </defs></svg>
 <header class="top">
   <div class="brand"><img src="/logo.png" alt="YellowGSC"><span class="wordmark">Yellow<b>GSC</b></span><span class="tagline">Search Console · Bing · <span class="green">панель портфеля</span></span></div>
-  <nav class="actions"><div class="seg">${seg}</div><a class="btn" href="/refresh" title="Собрать данные сейчас"><span>⟳ Refresh</span></a></nav>
+  <nav class="actions"><div class="seg">${seg}</div><form method="post" action="/refresh"><button class="btn" type="submit" title="Собрать данные сейчас"><span>⟳ Refresh</span></button></form><form method="post" action="/logout"><button class="btn ghost" type="submit" title="Выйти"><span>⎋ Выход</span></button></form></nav>
 </header>
 <main>
   <div class="status">${status(r)}<span class="cursor">█</span></div>
@@ -151,6 +154,35 @@ export function dashboardPage(r: Report): string {
 </main>
 <footer><span>YellowGSC · Search Console API + Bing Webmaster API · сбор каждые 6 часов, история в D1</span><span>клик по строке — запросы и striking distance</span></footer>
 <script>${JS}</script></body></html>`;
+}
+
+/** Форма входа: одно поле — ключ; фон и шрифты те же, что у панели. */
+export function loginPage(error: string | null, next: string): string {
+  return `${head('Вход · YellowGSC')}<body>
+<canvas id="rain"></canvas><div class="grid-overlay"></div><div class="blob b1"></div><div class="blob b2"></div>
+<main class="login">
+  <form class="login-card" method="post" action="/login">
+    <img src="/logo.png" alt="YellowGSC">
+    <div class="wordmark login-title">Yellow<b>GSC</b></div>
+    <div class="login-sub">Search Console · Bing · <span class="green">панель портфеля</span></div>
+    <div class="field"><label for="key">Ключ доступа</label>
+      <input id="key" name="key" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" required autofocus></div>
+    <input type="hidden" name="next" value="${esc(next)}">
+    <button class="btn login-btn" type="submit"><span>Войти →</span></button>
+    ${error ? `<div class="login-err">${esc(error)}</div>` : ''}
+    <div class="login-hint">Ключ лежит в KeePass. Вводится раз в 30 дней — дальше работает cookie.</div>
+  </form>
+</main>
+<script>${RAIN}</script></body></html>`;
+}
+
+/** Вместо всего, если секрет входа не задан: панель не может остаться случайно открытой. */
+export function setupPage(): string {
+  return `${head('YellowGSC · не настроен')}<body>
+<canvas id="rain"></canvas><div class="grid-overlay"></div>
+<div class="setup"><b>Панель закрыта: не задан секрет входа.</b>
+Выполните <code>npx wrangler secret put AUTH_SECRET</code> — введённое значение станет ключом для формы входа.</div>
+<script>${RAIN}</script></body></html>`;
 }
 
 const qTable = (title: string, hint: string, rows: QueryAgg[], withPage: boolean): string => {
@@ -179,7 +211,7 @@ export function siteDetail(host: string, gscSite: string | null, view: SourceVie
     </div>`;
 }
 
-export const JS = `
+const ROWS = `
 const DAYS = new URLSearchParams(location.search).get('days') || '28';
 const COLS = document.querySelector('tr.site')?.children.length || 8;
 function toggle(tr){
@@ -189,7 +221,9 @@ function toggle(tr){
     det = document.createElement('tr'); det.className = 'detail-row';
     det.innerHTML = '<td colspan="'+COLS+'"><div class="detail"><div class="loading">загружаю<span class="cursor">█</span></div></div></td>';
     tr.after(det);
-    fetch('/site/'+encodeURIComponent(tr.dataset.host)+'?days='+DAYS).then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); })
+    fetch('/site/'+encodeURIComponent(tr.dataset.host)+'?days='+DAYS).then(r=>{
+      if(r.redirected && new URL(r.url).pathname==='/login'){ location.href='/login?next='+encodeURIComponent(location.pathname+location.search); throw new Error('сессия истекла — войдите снова'); }
+      if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); })
       .then(html=>{ det.firstElementChild.firstElementChild.innerHTML = html; })
       .catch(e=>{ det.firstElementChild.firstElementChild.innerHTML = '<div class="err">Не удалось загрузить: '+e.message+'</div>'; });
   }
@@ -199,8 +233,9 @@ document.querySelectorAll('tr.site').forEach(tr=>{
   tr.addEventListener('click', ()=>toggle(tr));
   tr.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(tr); } });
 });
-// матричный дождь — как на login-экране YellowTDS, только тише
-(function(){
+`;
+/** Матричный дождь «01» — как на login-экране YellowTDS, только тише. */
+export const RAIN = `(function(){
   const c = document.getElementById('rain'); if(!c) return;
   const ctx = c.getContext('2d'); const fs = 14; let drops = [];
   function resize(){ c.width = innerWidth; c.height = innerHeight; drops = Array.from({length: Math.ceil(c.width/fs)}, () => Math.random()*-100); }
@@ -210,5 +245,6 @@ document.querySelectorAll('tr.site').forEach(tr=>{
     ctx.fillStyle = '#0F0'; ctx.font = fs+'px monospace';
     for(let i=0;i<drops.length;i++){ ctx.fillText(Math.random()<.5?'0':'1', i*fs, drops[i]*fs); if(drops[i]*fs>c.height && Math.random()>.975) drops[i]=0; drops[i]++; }
   }, 45);
-})();
-`;
+})();`;
+
+export const JS = ROWS + '\n' + RAIN;

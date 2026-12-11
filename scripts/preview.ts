@@ -1,12 +1,14 @@
 // Превью панели на синтетических данных (числа — из отчёта 02.12.2026), без Cloudflare и API.
-// Запуск: npm run preview → /tmp/gsc-panel-preview/{index,detail}.html
+// Запуск: npm run preview → /tmp/gsc-panel-preview/{index,detail,login,login-error}.html
 import { writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { buildReport, striking, topQueries } from '../src/report.ts';
-import { dashboardPage, siteDetail } from '../src/render.ts';
+import { dashboardPage, siteDetail, loginPage } from '../src/render.ts';
 import type { DbRow, PropRow, RunRow } from '../src/report.ts';
 import type { QueryRow } from '../src/gsc.ts';
 import { isoAdd } from '../src/util.ts';
 
+/** Логотип лежит рядом с html-файлом превью, а не в /public. */
+const local = (page: string) => page.replaceAll('src="/logo.png"', 'src="logo.png"');
 let seed = 7;
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
 
@@ -71,7 +73,7 @@ const q: QueryRow[] = [
 ].map(([query, page, clicks, impressions, position]) => ({ query: query as string, page: page as string, clicks: clicks as number, impressions: impressions as number, position_sum: (impressions as number) * (position as number) }));
 
 const report = buildReport(28, 'clicks', 'desc', props, rows, run);
-const page = dashboardPage(report).replaceAll('src="/logo.png"', 'src="logo.png"');
+const page = local(dashboardPage(report));
 const first = report.sites[0];
 const detail = siteDetail(first.host, first.gsc_site, first.gsc, striking(q), topQueries(q), null);
 const COLS = 8;
@@ -85,4 +87,6 @@ mkdirSync(dir, { recursive: true });
 copyFileSync('public/logo.png', `${dir}/logo.png`);
 writeFileSync(`${dir}/index.html`, page);
 writeFileSync(`${dir}/detail.html`, detailPage);
-console.log('ok', `${dir}/index.html`, page.length, 'bytes;', `${dir}/detail.html`);
+writeFileSync(`${dir}/login.html`, local(loginPage(null, '/')));
+writeFileSync(`${dir}/login-error.html`, local(loginPage('Неверный ключ.', '/')));
+console.log('ok', `${dir}/index.html`, page.length, 'bytes;', `${dir}/detail.html`, `${dir}/login.html`);

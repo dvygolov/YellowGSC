@@ -1,6 +1,13 @@
 export const esc = (s: unknown): string =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
+/** HTML-ответ панельных страниц: не кэшируется и не встраивается в чужой iframe. */
+export const html = (body: string, status = 200, headers: Record<string, string> = {}): Response =>
+  new Response(body, {
+    status,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', ...headers },
+  });
+
 const NF = new Intl.NumberFormat('ru-RU');
 export const fmtInt = (n: number): string => NF.format(Math.round(n));
 export const fmtDec = (x: number, d = 1): string => x.toFixed(d).replace('.', ',');

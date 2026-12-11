@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import worker from '../src/index.ts';
 import { FakeD1 } from './fakeD1.ts';
-import { makeSa, gscMock, bingMock, combined, seededEnv, SA1, SA2 } from './helpers.ts';
+import { makeSa, gscMock, bingMock, combined, seededEnv, session, withAuth, SA1, SA2 } from './helpers.ts';
 import { collect, WINDOW_DAYS } from '../src/collect.ts';
 import type { Env } from '../src/env.ts';
 import { parseServiceAccount, gscHost } from '../src/gsc.ts';
@@ -10,7 +10,9 @@ import { parseBingDate } from '../src/bing.ts';
 afterEach(() => vi.unstubAllGlobals());
 
 const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
-const get = (path: string, env: Env) => worker.fetch(new Request(`http://gsc.test${path}`), env, ctx);
+// все запросы — с действующей сессией; сам вход проверяется в auth.test.ts
+const get = async (path: string, env: Env, init: RequestInit = {}) =>
+  worker.fetch(new Request(`http://gsc.test${path}`, { ...init, headers: { Cookie: await session(), ...(init.headers as Record<string, string> | undefined) } }), env, ctx);
 
 describe('collect', () => {
   it('собирает GSC и Bing, перезаливает окно без дублей, пишет runs', async () => {
@@ -144,16 +146,27 @@ describe('роуты воркера', () => {
     expect(err).toContain('500');
   });
 
-  it('GET /refresh — собирает и редиректит назад', async () => {
-    const { env } = await seededEnv();
+  it('POST /refresh — собирает и редиректит назад; GET больше не собирает', async () => {
+    const { env, db } = await seededEnv();
+    expect((await get('/refresh', env)).status).toBe(405);
+    expect((db.db.prepare('SELECT COUNT(*) AS n FROM runs').get() as { n: number }).n).toBe(1);
     vi.stubGlobal('fetch', combined(gscMock({ 'sc-domain:a.co.uk': { days: 30, impressions: 40 } }), bingMock(['https://a.co.uk/']))); // без реальной сети
-    const res = await get('/refresh', env);
+    const res = await get('/refresh', env, { method: 'POST', headers: { Origin: 'http://gsc.test' } });
     expect(res.status).toBe(303);
     expect(res.headers.get('Location')).toBe('http://gsc.test/');
+    expect((db.db.prepare('SELECT COUNT(*) AS n FROM runs').get() as { n: number }).n).toBe(2);
+  });
+
+  it('в шапке — форма Refresh (POST) и выход', async () => {
+    const { env } = await seededEnv();
+    const h = await (await get('/', env)).text();
+    expect(h).toContain('<form method="post" action="/refresh">');
+    expect(h).toContain('<form method="post" action="/logout">');
+    expect(h).not.toContain('href="/refresh"');
   });
 
   it('пустая D1 — подсказка нажать Refresh, не 500', async () => {
-    const res = await get('/', { DB: new FakeD1().asD1() } as Env);
+    const res = await get('/', withAuth({ DB: new FakeD1().asD1() }));
     expect(res.status).toBe(200);
     expect(await res.text()).toContain('Нажмите Refresh');
   });

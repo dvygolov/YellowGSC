@@ -3,6 +3,7 @@ import { FakeD1 } from './fakeD1.ts';
 import { collect } from '../src/collect.ts';
 import type { Env } from '../src/env.ts';
 import { isoAdd } from '../src/util.ts';
+import { sessionCookie } from '../src/auth.ts';
 
 /** Реальная RSA-пара, чтобы прогнать путь JWT → importKey → sign. Токен-эндпоинт замокан. */
 export const SA1 = 'sa@test.iam.gserviceaccount.com';
@@ -22,6 +23,28 @@ export async function makeSa(email = SA1): Promise<string> {
     private_key: `-----BEGIN PRIVATE KEY-----\n${b64}\n-----END PRIVATE KEY-----\n`,
     token_uri: 'https://oauth2.googleapis.com/token',
   });
+}
+
+export const TEST_SECRET = 'test-secret-0123456789-abcdefghijklmnopqrstuv';
+
+/** Как [[ratelimit]] в wrangler.toml: 10 попыток в минуту на ключ (в тестах ключ = IP). */
+export function fakeLimiter(limit = 10) {
+  const hits = new Map<string, number>();
+  return {
+    async limit({ key }: { key: string }) {
+      const n = (hits.get(key) ?? 0) + 1;
+      hits.set(key, n);
+      return { success: n <= limit };
+    },
+  };
+}
+
+/** Cookie-заголовок (только имя=значение) авторизованной сессии. */
+export const session = (now = Date.now()): Promise<string> => sessionCookie(TEST_SECRET, now).then((c) => c.split(';')[0]);
+
+/** env с авторизацией — секрет входа и счётчик попыток. */
+export function withAuth<T extends object>(env: T): T & Env {
+  return Object.assign(env, { AUTH_SECRET: TEST_SECRET, LOGIN_LIMIT: fakeLimiter() }) as T & Env;
 }
 
 export type GscFixture = Record<string, { days: number; impressions: number; queries?: [string, string, number, number, number][] }>;
@@ -89,7 +112,7 @@ export const combined = (gsc: ReturnType<typeof gscMock>, bing: ReturnType<typeo
 /** Соде́ржит D1 двумя сайтами (данные с 11.11) — для тестов роутов воркера. */
 export async function seededEnv(sa?: string): Promise<{ env: Env; db: FakeD1 }> {
   const db = new FakeD1();
-  const env = { DB: db.asD1(), GSC_SA_JSON: sa ?? (await makeSa()), BING_API_KEY: 'k' } as Env;
+  const env = withAuth({ DB: db.asD1(), GSC_SA_JSON: sa ?? (await makeSa()), BING_API_KEY: 'k' });
   vi.stubGlobal(
     'fetch',
     combined(
