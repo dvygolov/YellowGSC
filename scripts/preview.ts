@@ -88,5 +88,5 @@ copyFileSync('public/logo.png', `${dir}/logo.png`);
 writeFileSync(`${dir}/index.html`, page);
 writeFileSync(`${dir}/detail.html`, detailPage);
 writeFileSync(`${dir}/login.html`, local(loginPage(null, '/')));
-writeFileSync(`${dir}/login-error.html`, local(loginPage('Неверный ключ.', '/')));
+writeFileSync(`${dir}/login-error.html`, local(loginPage('Wrong key.', '/')));
 console.log('ok', `${dir}/index.html`, page.length, 'bytes;', `${dir}/detail.html`, `${dir}/login.html`);

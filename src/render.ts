@@ -169,7 +169,6 @@ export function loginPage(error: string | null, next: string): string {
     <input type="hidden" name="next" value="${esc(next)}">
     <button class="btn login-btn" type="submit"><span>Sign in →</span></button>
     ${error ? `<div class="login-err">${esc(error)}</div>` : ''}
-    <div class="login-hint">The key is stored in KeePass. Enter it once every 30 days — the cookie keeps you signed in.</div>
   </form>
 </main>
 <script>${RAIN}</script></body></html>`;

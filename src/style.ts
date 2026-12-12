@@ -182,7 +182,6 @@ tr.detail-row>td{padding:0;background:rgba(13,24,48,.55);border-bottom:1px solid
 .field input:focus{border-color:rgba(0,255,0,.55);box-shadow:0 0 0 3px rgba(0,255,0,.1),0 0 22px rgba(0,255,0,.12)}
 .login-btn{width:100%;justify-content:center;margin-top:16px;padding:14px;font-size:13px}
 .login-err{margin-top:16px;font:500 12px/1.5 var(--mono);color:var(--red);text-shadow:0 0 8px rgba(255,90,60,.4)}
-.login-hint{margin-top:18px;font:11px/1.6 var(--mono);color:var(--muted)}
 .setup{position:relative;z-index:2;max-width:580px;margin:48px auto;padding:20px 24px;font:13px/1.65 var(--mono);color:var(--amber);
   background:var(--glass);border:1px solid rgba(255,182,6,.35);border-radius:12px;box-shadow:var(--glow)}
 .setup b{display:block;margin-bottom:6px;color:var(--title)}
