@@ -2,6 +2,7 @@
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "types": ["node", "@cloudflare/workers-types"],
+    "allowJs": true,
     "noEmit": true
   },
   "include": ["../src", ".", "../scripts"]

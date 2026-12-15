@@ -1,0 +1,26 @@
+# /etc/systemd/system/yellowgsc.service
+[Unit]
+Description=YellowGSC panel (Node + SQLite)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=yellowgsc
+Group=yellowgsc
+WorkingDirectory=/var/www/gsc.mirvo.cc
+# Секреты процесс читает сам из /etc/yellowgsc.env (0600, yellowgsc): EnvironmentFile= systemd разбирает
+# кавычки и бэкслэши иначе, чем нужно для JSON-ключа service account со знаками "\n" внутри.
+ExecStart=/usr/local/bin/node /var/www/gsc.mirvo.cc/server/http.mjs
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/www/gsc.mirvo.cc/data
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

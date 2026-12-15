@@ -1,3 +1,6 @@
+# АРХИВНЫЙ вариант запуска (Cloudflare Worker). С 15.12.2026 панель живёт на сервере Yellow TDS — см. README.md.
+# Route и cron намеренно убраны: деплой по этому файлу не переключит домен и расписание обратно.
+# Возврат на воркер — вернуть [[routes]] с custom_domain = true и [triggers] (и снять A-запись gsc).
 name = "yellowgsc"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
@@ -12,14 +15,6 @@ binding = "DB"
 database_name = "yellowgsc"
 # id своей базы после `wrangler d1 create yellowgsc`
 database_id = "REPLACE_AFTER_D1_CREATE"
-
-# каждые 6 часов: GSC публикует «final» данные раз в сутки, Bing тоже
-[triggers]
-crons = ["0 */6 * * *"]
-
-[[routes]]
-pattern = "gsc.mirvo.cc"
-custom_domain = true
 
 # /login: не больше 10 попыток в минуту с одного IP (rate limiter объявляется через unsafe.bindings — так требует синтаксис wrangler)
 [[unsafe.bindings]]

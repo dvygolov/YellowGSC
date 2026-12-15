@@ -8,6 +8,8 @@
     "test": "vitest run",
     "check": "tsc --noEmit && tsc --noEmit -p test/tsconfig.json",
     "preview": "node scripts/preview.ts",
+    "start": "node server/http.mjs",
+    "collect": "node server/collect.mjs",
     "db:init": "wrangler d1 execute yellowgsc --remote --file=schema.sql",
     "deploy:local": "wrangler deploy -c wrangler.local.toml",
     "db:init:local": "wrangler d1 execute yellowgsc --remote --file=schema.sql -c wrangler.local.toml"
@@ -19,5 +21,5 @@
     "vitest": "^5.1.2",
     "wrangler": "^4.173.1"
   },
-  "description": "YellowGSC — панель портфеля сайтов: Google Search Console + Bing Webmaster. Cloudflare Worker + D1 + Cron."
+  "description": "YellowGSC — панель портфеля сайтов: Google Search Console + Bing Webmaster. Node + SQLite на сервере (systemd + nginx); вариант Cloudflare Worker + D1 — архив."
 }

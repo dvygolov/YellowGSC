@@ -1,0 +1,12 @@
+# /etc/systemd/system/yellowgsc-collect.timer
+[Unit]
+Description=Run YellowGSC data collection every 6 hours
+
+[Timer]
+# как cron воркера: 0 */6 * * * (UTC). Persistent — пропуск из-за простоя сервера навёрстывается одним запуском
+OnCalendar=*-*-* 00,06,12,18:00:00 UTC
+Persistent=true
+Unit=yellowgsc-collect.service
+
+[Install]
+WantedBy=timers.target

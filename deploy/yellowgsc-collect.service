@@ -1,0 +1,22 @@
+# /etc/systemd/system/yellowgsc-collect.service
+[Unit]
+Description=YellowGSC data collection (GSC + Bing)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=yellowgsc
+Group=yellowgsc
+WorkingDirectory=/var/www/gsc.mirvo.cc
+ExecStart=/usr/bin/flock -n -E 0 /var/www/gsc.mirvo.cc/data/collect.lock /usr/local/bin/node /var/www/gsc.mirvo.cc/server/collect.mjs
+TimeoutStartSec=600
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/www/gsc.mirvo.cc/data
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target
