@@ -138,7 +138,8 @@ export function dashboardPage(r: Report): string {
   <div class="status">${status(r)}<span class="cursor">█</span></div>
   <section class="kpis">${kpis}</section>
   <section class="card">
-    <div class="card-head"><h2>Sites<span class="sub">${r.days} days · vs previous period of the same length</span></h2>
+    <div class="card-head"><h2>Sites</h2>
+      <input class="search" id="site-search" type="search" placeholder="search domain…" autocomplete="off" spellcheck="false" aria-label="Search domain">
       <div class="legend"><span><i style="background:#03a9f4"></i>impressions</span><span><i style="background:#ffe600"></i>clicks</span></div></div>
     <div class="tbl-wrap"><table class="sites">
       <thead>
@@ -148,7 +149,7 @@ export function dashboardPage(r: Report): string {
         <tr>${sortLink(r, 'clicks', 'Clicks')}${sortLink(r, 'impressions', 'Impressions')}${sortLink(r, 'ctr', 'CTR')}${sortLink(r, 'position', 'Pos.')}
           ${sortLink(r, 'bing_clicks', 'Clicks', true, true)}${sortLink(r, 'bing_impressions', 'Impressions')}</tr>
       </thead>
-      <tbody>${rows || `<tr><td colspan="8"><div class="empty">No data yet. <span class="green">Hit Refresh</span> — the first collection takes about a minute.</div></td></tr>`}</tbody>
+      <tbody>${rows || `<tr><td colspan="8"><div class="empty">No data yet. <span class="green">Hit Refresh</span> — the first collection takes about a minute.</div></td></tr>`}${rows ? `<tr id="no-sites" style="display:none"><td colspan="8"><div class="empty">No sites match the search.</div></td></tr>` : ''}</tbody>
     </table></div>
   </section>
 </main>
@@ -232,6 +233,25 @@ document.querySelectorAll('tr.site').forEach(tr=>{
   tr.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggle(tr); } });
 });
 `;
+const SEARCH = `(function(){
+  const inp = document.getElementById('site-search'); if(!inp) return;
+  const rows = Array.from(document.querySelectorAll('tr.site'));
+  const none = document.getElementById('no-sites');
+  function apply(){
+    const q = inp.value.trim().toLowerCase();
+    let shown = 0;
+    for(const tr of rows){
+      const match = !q || (tr.dataset.host || '').toLowerCase().includes(q);
+      tr.style.display = match ? '' : 'none';
+      if(!match){ tr.classList.remove('open'); const det = tr.nextElementSibling; if(det && det.classList.contains('detail-row')) det.style.display = 'none'; }
+      if(match) shown++;
+    }
+    if(none) none.style.display = shown ? 'none' : '';
+  }
+  inp.addEventListener('input', apply);
+  inp.addEventListener('keydown', e=>{ if(e.key === 'Escape'){ inp.value = ''; apply(); } });
+})();`;
+
 /** Матричный дождь «01» — как на login-экране YellowTDS, только тише. */
 export const RAIN = `(function(){
   const c = document.getElementById('rain'); if(!c) return;
@@ -245,4 +265,4 @@ export const RAIN = `(function(){
   }, 45);
 })();`;
 
-export const JS = ROWS + '\n' + RAIN;
+export const JS = ROWS + '\n' + SEARCH + '\n' + RAIN;

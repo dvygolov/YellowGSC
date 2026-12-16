@@ -95,6 +95,12 @@ main{position:relative;z-index:2;max-width:none;padding:18px 32px 48px}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line)}
 .card-head h2{margin:0;font:700 15px/1 var(--font);color:var(--title);letter-spacing:-.01em}
 .card-head .sub{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:10px}
+.search{flex:1 1 220px;max-width:360px;margin-left:14px;padding:8px 12px;border-radius:10px;
+  border:1px solid var(--line-2);background:rgba(0,20,40,.6);color:var(--title);
+  font:500 12.5px var(--mono);outline:0;transition:border-color .2s ease,box-shadow .2s ease}
+.search::placeholder{color:var(--muted)}
+.search:focus{border-color:rgba(0,255,0,.55);box-shadow:0 0 0 3px rgba(0,255,0,.1),0 0 18px rgba(0,255,0,.12)}
+.card-head .legend{margin-left:auto}
 .legend{display:flex;gap:16px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
 .legend i{display:inline-block;width:18px;height:2px;vertical-align:middle;margin-right:6px;border-radius:2px;font-style:normal}
 .tbl-wrap{overflow-x:auto}
